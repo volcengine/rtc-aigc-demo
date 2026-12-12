@@ -37,6 +37,8 @@ export interface Msg {
 }
 
 export interface SceneConfig {
+  source?: string;
+  replyModel?: string;
   id: string;
   icon?: string;
   name?: string;
@@ -86,6 +88,7 @@ export interface RoomState {
    * @brief 是否已收到 AI 会话状态回调
    */
   isAIReady: boolean;
+  aiError?: { code?: number; reason: string };
   /**
    * @brief AI 是否正在说话
    */
@@ -167,6 +170,14 @@ const initialState: RoomState = {
   customSceneName: '',
 };
 
+function resetConversation(state: RoomState, error?: RoomState['aiError']) {
+  state.isAIReady = false;
+  state.aiError = error;
+  state.isAIThinking = false;
+  state.isAITalking = false;
+  state.isUserTalking = false;
+}
+
 export const roomSlice = createSlice({
   name: 'room',
   initialState,
@@ -200,10 +211,7 @@ export const roomSlice = createSlice({
       state.remoteUsers = [];
       state.isJoined = false;
       state.isAIGCEnable = false;
-      state.isAIReady = false;
-      state.isAIThinking = false;
-      state.isAITalking = false;
-      state.isUserTalking = false;
+      resetConversation(state);
     },
     remoteUserJoin: (state, { payload }) => {
       state.remoteUsers.push(payload);
@@ -273,19 +281,21 @@ export const roomSlice = createSlice({
     updateAIGCState: (state, { payload }) => {
       state.isAIGCEnable = payload.isAIGCEnable;
       if (!payload.isAIGCEnable) {
-        state.isAIReady = false;
-        state.isAIThinking = false;
-        state.isAITalking = false;
-        state.isUserTalking = false;
+        resetConversation(state);
       }
     },
     updateAIReadyState: (state, { payload }) => {
-      state.isAIReady = payload.isAIReady;
+      if (payload.isAIReady) {
+        state.isAIReady = true;
+      } else {
+        resetConversation(state, payload.error);
+      }
     },
     updateAITalkState: (state, { payload }) => {
       state.isAIThinking = false;
       state.isUserTalking = false;
       state.isAITalking = payload.isAITalking;
+      if (payload.isAITalking) state.aiError = undefined;
     },
     updateAIThinkState: (state, { payload }) => {
       state.isAIThinking = payload.isAIThinking;

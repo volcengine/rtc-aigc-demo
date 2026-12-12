@@ -3,6 +3,7 @@
  * SPDX-license-identifier: BSD-3-Clause
  */
 const fs = require('fs');
+const { createHash } = require('node:crypto');
 const path = require('path');
 
 const judgeMethodPath = (method) => {
@@ -12,8 +13,10 @@ const judgeMethodPath = (method) => {
 const readFiles = (dir, suffix) => {
     const scenes = {};
     fs.readdirSync(path.join(__dirname, dir)).filter((p) => p.endsWith(suffix)).map((p) => {
-        const data = JSON.parse(fs.readFileSync(path.join(__dirname, dir, p)));
-        scenes[p.replace(suffix, '')] = data;
+        const raw = fs.readFileSync(path.join(__dirname, dir, p));
+        const data = JSON.parse(raw);
+        data.fileHash = createHash('sha256').update(raw).digest('hex');
+        scenes[path.basename(p, suffix)] = data;
     });
     return scenes;
 }

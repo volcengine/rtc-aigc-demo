@@ -108,7 +108,24 @@ function createRtcToken(config, roomId, userId) {
   return key.serialize();
 }
 
+function sceneSource(id, hash, imports) {
+  if (id === "default") return "内置场景";
+  if (!id.startsWith("bot-")) return "本地场景";
+  if (!imports[id] || !hash) return "云端导入（修改状态未知）";
+  return imports[id] === hash ? "云端导入" : "导入后已在本地修改";
+}
+
+function replyModel(llm) {
+  if (llm?.Mode !== "ArkV3") return "未确认";
+  const valid = (id) =>
+    typeof id === "string" && /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/.test(id);
+  if (valid(llm.ModelName)) return llm.ModelName;
+  if (valid(llm.EndPointId)) return `接入点 ${llm.EndPointId}`;
+  return "未确认";
+}
+
 function createRuntimeScenes(sceneDefinitions, config) {
+  const imports = JSON.parse(config.env?.VERTC_SCENE_IMPORT_HASHES || "{}") || {};
   return Object.fromEntries(
     Object.entries(sceneDefinitions).map(([sceneId, definition]) => {
       validateScene(sceneId, definition);
@@ -117,8 +134,10 @@ function createRuntimeScenes(sceneDefinitions, config) {
       const taskId = uuid.v4();
       const voiceChat = deepClone(definition.VoiceChat);
       const scene = {
-        id: sceneId,
         ...deepClone(definition.SceneConfig),
+        id: sceneId,
+        source: sceneSource(sceneId, definition.fileHash, imports),
+        replyModel: replyModel(voiceChat.Config.LLMConfig),
         botName: voiceChat.AgentConfig.UserId,
         isInterruptMode: voiceChat.Config.InterruptMode === 0,
         isVision: Boolean(voiceChat.Config.LLMConfig?.VisionConfig?.Enable),
@@ -428,13 +447,16 @@ function createApp(options = {}) {
       apiName: "getScenes",
       logic: () => {
         const session = createSession();
-        return {
-          SessionID: session.id,
-          scenes: Object.values(session.scenes).map(({ scene, rtc }) => ({
-            scene,
-            rtc,
-          })),
-        };
+        const scenes = Object.values(session.scenes).map(({ scene, rtc }) => ({
+          scene,
+          rtc,
+        }));
+        const selected = path.basename(config.env?.AGENT_CONFIG_PATH || "", ".json");
+        const index = scenes.findIndex(({ scene }) => scene.id === selected);
+        if (index > 0) {
+          scenes.unshift(...scenes.splice(index, 1));
+        }
+        return { SessionID: session.id, scenes };
       },
     });
   });

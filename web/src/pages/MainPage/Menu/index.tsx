@@ -10,14 +10,15 @@ import { RootState } from '@/store';
 import Operation from './components/Operation';
 import CameraArea from '../MainArea/Room/CameraArea';
 import { isMobile } from '@/utils/utils';
-import { useScene } from '@/lib/useCommon';
+import { useRTC, useScene } from '@/lib/useCommon';
 import packageJson from '../../../../package.json';
 import styles from './index.module.less';
 
 function Menu() {
   const room = useSelector((state: RootState) => state.room);
   const isJoined = room?.isJoined;
-  const { isVision, name } = useScene();
+  const { isVision, name, source, replyModel } = useScene();
+  const rtc = useRTC();
   const requestId = sessionStorage.getItem('RequestID');
 
   return (
@@ -29,6 +30,13 @@ function Menu() {
       ) : null}
       <div className={`${styles.box} ${styles.info}`}>
         <div className={styles.title}>AI 人设：{name}</div>
+        {rtc && (
+          <div className={styles.scene}>
+            <div>AppID {rtc.AppId}</div>
+            <div>来源 {source || '未确认'}</div>
+            <div>回复模型 {replyModel || '未确认'}</div>
+          </div>
+        )}
       </div>
       {isJoined ? <Operation /> : ''}
       <div className={`${styles.box} ${styles.info}`}>
