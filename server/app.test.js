@@ -244,6 +244,59 @@ test("direct mode omits User-Agent when it is not configured", async () => {
   assert.equal(headers["User-Agent"], undefined);
 });
 
+test("scene summaries follow each file and keep private settings on the server", () => {
+  const { default: builtIn, alternate } = sceneDefinitions();
+  builtIn.VoiceChat.Config.LLMConfig.ModelName = "demo-model";
+  const llm = alternate.VoiceChat.Config.LLMConfig;
+  llm.ApiKey = "private-key";
+  llm.EndPointId = "ep-test";
+  const defs = {
+    default: builtIn,
+    "bot-a": { ...alternate, fileHash: "hash-a" },
+    "bot-b": { ...alternate, fileHash: "edited" },
+    "bot-c": alternate,
+  };
+  const config = cliConfig({
+    env: { VERTC_SCENE_IMPORT_HASHES: JSON.stringify({ "bot-a": "hash-a", "bot-b": "hash-b" }) },
+  });
+  const scenes = createRuntimeScenes(defs, config);
+  assert.equal(scenes.default.scene.source, "内置场景");
+  assert.equal(scenes.default.scene.replyModel, "demo-model");
+  assert.equal(scenes["bot-a"].scene.source, "云端导入");
+  assert.equal(scenes["bot-a"].scene.replyModel, "接入点 ep-test");
+  assert.equal(scenes["bot-b"].scene.source, "导入后已在本地修改");
+  assert.equal(scenes["bot-c"].scene.source, "云端导入（修改状态未知）");
+  assert.doesNotMatch(JSON.stringify(scenes["bot-a"].scene), /private-key|hash-a|LLMConfig/);
+  assert.equal(buildStartRequest(scenes["bot-a"], config).Config.LLMConfig.ApiKey, "private-key");
+  delete llm.EndPointId;
+  llm.ModelName = "${API_KEY}";
+  assert.equal(createRuntimeScenes(defs, config)["bot-a"].scene.replyModel, "未确认");
+});
+
+test("getScenes lists the CLI selection first and keeps other scenes available", async (t) => {
+  const env = {};
+  const app = createApp({
+    config: cliConfig({ env }),
+    sceneDefinitions: sceneDefinitions(),
+  });
+  const server = app.listen(0, "127.0.0.1");
+  t.after(() => new Promise((resolve) => server.close(resolve)));
+  await new Promise((resolve) => server.once("listening", resolve));
+
+  for (const [file, expected] of [
+    ["alternate", ["alternate", "default"]],
+    ["default", ["default", "alternate"]],
+    ["missing", ["default", "alternate"]],
+  ]) {
+    env.AGENT_CONFIG_PATH = `/tmp/project/server/scenes/${file}.json`;
+    const response = await fetch(`http://127.0.0.1:${server.address().port}/getScenes`, {
+      method: "POST",
+    });
+    const { Result } = await response.json();
+    assert.deepEqual(Result.scenes.map(({ scene }) => scene.id), expected);
+  }
+});
+
 test("HTTP surface isolates sessions and allows concurrent pages", async (t) => {
   const calls = [];
   const app = createApp({

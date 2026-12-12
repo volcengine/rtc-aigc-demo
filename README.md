@@ -34,9 +34,13 @@
 
 您可以自定义具体场景，并按模板填充 `SceneConfig` 和 `VoiceChat`。
 
-`default.json` 是默认场景；您可以复制它新增场景。`vertc auth login`
-会保留 `SceneConfig`，并用控制台中选择的智能体更新
-`VoiceChat.Config` / `VoiceChat.AgentConfig`。
+运行 `vertc auth login` 登录后，首次运行 `vertc dev` 会查询云端智能体。
+
+- 查到智能体时，从列表选择一个或多个。CLI 将配置保存到 `server/scenes/bot-<id>.json`，页面默认选中第一个导入的场景。
+- 页面「AI 人设」显示当前场景的 AppID、来源和回复模型。CLI 提供导入时的文件摘要，文件变化后标记为「导入后已在本地修改」。仅有接入点时展示接入点 ID。
+- 列表为空时，CLI 会提示已使用内置场景 `server/scenes/default.json`。脚本可用 `vertc dev --use-default` 跳过查询。
+
+已导入的场景可在页面切换。需要新建或切换云端智能体时，打开[智能体管理控制台](https://console.volcengine.com/conversational-ai/agentManage)，再运行 `vertc dev --reconfigure` 重新选择并导入。
 
 注意：
 

@@ -5,7 +5,7 @@
 
 import React, { useRef, useEffect } from 'react';
 import { useSelector } from 'react-redux';
-import { Tag, Spin } from '@arco-design/web-react';
+import { Alert, Tag, Spin } from '@arco-design/web-react';
 import { RootState } from '@/store';
 import Loading from '@/components/Loading/HorizonLoading';
 import { isMobile } from '@/utils/utils';
@@ -18,7 +18,7 @@ const lines: (string | React.ReactNode)[] = [];
 function Conversation(props: React.HTMLAttributes<HTMLDivElement> & { showSubtitle: boolean }) {
   const { className, showSubtitle, ...rest } = props;
   const room = useSelector((state: RootState) => state.room);
-  const { msgHistory, isFullScreen } = room;
+  const { msgHistory, isFullScreen, aiError } = room;
   const { userId } = useSelector((state: RootState) => state.room.localUser);
   const { isAIReady, isAITalking, isUserTalking } = useSelector((state: RootState) => state.room);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -37,7 +37,7 @@ function Conversation(props: React.HTMLAttributes<HTMLDivElement> & { showSubtit
     if (container) {
       container.scrollTop = container.scrollHeight - container.clientHeight;
     }
-  }, [msgHistory.length]);
+  }, [msgHistory.length, aiError]);
 
   return (
     <div
@@ -48,7 +48,7 @@ function Conversation(props: React.HTMLAttributes<HTMLDivElement> & { showSubtit
       {...rest}
     >
       {lines.map((line) => line)}
-      {!isAIReady ? (
+      {!isAIReady && !aiError ? (
         <div className={styles.aiReadying}>
           <Spin size={16} className={styles['aiReading-spin']} />
           AI 准备中, 请稍侯
@@ -97,6 +97,26 @@ function Conversation(props: React.HTMLAttributes<HTMLDivElement> & { showSubtit
           </div>
         );
       })}
+      {aiError && (
+        <Alert
+          type="error"
+          style={{ flexShrink: 0, overflowWrap: 'anywhere' }}
+          title={aiError.code === undefined ? 'AI 对话出错' : `AI 对话出错（${aiError.code}）`}
+          content={
+            <>
+              {aiError.reason && <div>{aiError.reason}</div>}
+              {aiError.code === 1004001 && '请检查当前场景的模型名称、接入点和授权。'}
+              <a
+                href="https://www.volcengine.com/docs/6348/1928198"
+                target="_blank"
+                rel="noreferrer"
+              >
+                查看错误码和处理建议
+              </a>
+            </>
+          }
+        />
+      )}
     </div>
   );
 }

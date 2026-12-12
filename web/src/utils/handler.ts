@@ -24,7 +24,7 @@ export enum MESSAGE_TYPE {
 }
 
 export enum AGENT_BRIEF {
-  UNKNOWN,
+  ERROR = 0,
   LISTENING,
   THINKING,
   SPEAKING,
@@ -90,9 +90,24 @@ export const useMessageHandler = () => {
       const { Code, Description } = Stage || {};
       const stageCode = Number(Code);
       logger.debug('[MESSAGE_TYPE.BRIEF]: ', stageCode, Description);
-      if (Number.isFinite(stageCode) && stageCode !== AGENT_BRIEF.UNKNOWN) {
-        dispatch(updateAIReadyState({ isAIReady: true }));
+      if (Code === AGENT_BRIEF.ERROR || Code === '0') {
+        const { Code: code, Reason } = parsed.ErrorInfo || {};
+        const sensitive =
+          /authorization|bearer|secret|token|password|(?:api|app|access)[-_ ]?key|sk-/i;
+        const reason =
+          typeof Reason === 'string' && !sensitive.test(Reason) ? Reason.trim().slice(0, 240) : '';
+        const error = { code: /^\d+$/.test(String(code)) ? Number(code) : undefined, reason };
+        dispatch(updateAIReadyState({ isAIReady: false, error }));
+        return;
       }
+      if (
+        !Number.isInteger(stageCode) ||
+        stageCode < AGENT_BRIEF.LISTENING ||
+        stageCode > AGENT_BRIEF.FINISHED
+      ) {
+        return;
+      }
+      dispatch(updateAIReadyState({ isAIReady: true }));
       switch (stageCode) {
         case AGENT_BRIEF.THINKING:
           dispatch(updateAIThinkState({ isAIThinking: true }));
