@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, jest, test } from '@jest/globals';
-import { requestPostMethod } from './base';
+import { requestPostMethod, resultHandler } from './base';
 
 describe('AIGC API client', () => {
   afterEach(() => {
@@ -25,4 +25,15 @@ describe('AIGC API client', () => {
       })
     );
   });
+});
+
+test('clears prior call identifiers on a new voice start', () => {
+  const Action = 'StartVoiceChat';
+  const ids = { RequestId: 'cloud', TaskId: 'task', ArkSessionId: 'sesn-1' };
+  resultHandler({ ResponseMetadata: { Action, ...ids }, Result: 'ok' });
+  expect(sessionStorage.getItem('ArkSessionID')).toBe('sesn-1');
+  resultHandler({ ResponseMetadata: { Action }, Result: 'ok' });
+  for (const key of ['RequestID', 'TaskID', 'ArkSessionID']) {
+    expect(sessionStorage.getItem(key)).toBeNull();
+  }
 });

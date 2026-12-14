@@ -10,6 +10,7 @@ import {
   NetworkQuality,
   RemoteAudioStats,
 } from '@volcengine/rtc';
+import type { TaskEvent, TaskSettings } from '@/components/AgentTasks/events';
 import RtcClient from '@/lib/RtcClient';
 
 export interface IUser {
@@ -37,6 +38,8 @@ export interface Msg {
 }
 
 export interface SceneConfig {
+  tasks?: TaskSettings;
+  initialTasks?: TaskSettings;
   source?: string;
   replyModel?: string;
   id: string;
@@ -46,6 +49,7 @@ export interface SceneConfig {
   botName: string;
   isVision: boolean;
   isScreenMode: boolean;
+  isAvatarScene?: boolean;
   isInterruptMode: boolean;
 }
 
@@ -110,6 +114,7 @@ export interface RoomState {
    * @brief 对话记录
    */
   msgHistory: Msg[];
+  taskEvents: TaskEvent[];
 
   /**
    * @brief 当前的对话
@@ -164,6 +169,7 @@ const initialState: RoomState = {
   networkQuality: NetworkQuality.UNKNOWN,
 
   msgHistory: [],
+  taskEvents: [],
   currentConversation: {},
   isShowSubtitle: true,
   isFullScreen: false,
@@ -209,6 +215,12 @@ export const roomSlice = createSlice({
         publishScreen: false,
       };
       state.remoteUsers = [];
+      const current = state.sceneConfigMap[state.scene];
+      if (current?.initialTasks) {
+        current.tasks = current.initialTasks;
+        delete current.initialTasks;
+      }
+      state.taskEvents = [];
       state.isJoined = false;
       state.isAIGCEnable = false;
       resetConversation(state);
@@ -222,7 +234,24 @@ export const roomSlice = createSlice({
     },
 
     updateScene: (state, { payload }) => {
+      state.taskEvents = [];
       state.scene = payload;
+    },
+    updateTaskSettings: (state, { payload }: { payload: TaskSettings }) => {
+      const scene = state.sceneConfigMap[state.scene];
+      if (!state.isJoined && scene?.tasks) {
+        scene.initialTasks ??= scene.tasks;
+        scene.tasks = payload;
+      }
+    },
+    appendTasks: (state, { payload }: { payload: TaskEvent[] }) => {
+      if (!state.isJoined || !state.sceneConfigMap[state.scene]?.tasks?.enabled) return;
+      for (const event of payload) {
+        if (!event.id || !state.taskEvents.some((item) => item.id === event.id)) {
+          state.taskEvents.push(event);
+        }
+      }
+      if (state.taskEvents.length > 200) state.taskEvents = state.taskEvents.slice(-200);
     },
 
     updateSceneConfig: (state, { payload }) => {
@@ -281,6 +310,7 @@ export const roomSlice = createSlice({
     updateAIGCState: (state, { payload }) => {
       state.isAIGCEnable = payload.isAIGCEnable;
       if (!payload.isAIGCEnable) {
+        state.taskEvents = [];
         resetConversation(state);
       }
     },
@@ -377,6 +407,8 @@ export const roomSlice = createSlice({
 });
 
 export const {
+  updateTaskSettings,
+  appendTasks,
   localJoinRoom,
   localLeaveRoom,
   remoteUserJoin,

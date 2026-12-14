@@ -170,7 +170,7 @@ export const useJoin = (): [boolean, () => Promise<void | boolean>] => {
 
   const dispatch = useDispatch();
 
-  const { id } = useScene();
+  const { id, tasks } = useScene();
   const rtc = useRTC();
   const { switchMic } = useDeviceState();
   const [joining, setJoining] = useState(false);
@@ -182,10 +182,8 @@ export const useJoin = (): [boolean, () => Promise<void | boolean>] => {
     if (room.isAIGCEnable) {
       await RtcClient.stopAgent(id);
       dispatch(clearCurrentMsg());
-      await RtcClient.startAgent(id);
-    } else {
-      await RtcClient.startAgent(id);
     }
+    await RtcClient.startAgent(id, tasks);
     dispatch(updateAIGCState({ isAIGCEnable: true }));
   };
 
@@ -285,6 +283,7 @@ export const useLeave = () => {
 
   return useCallback(
     async function () {
+      dispatch(updateAIGCState({ isAIGCEnable: false }));
       try {
         await Promise.allSettled([
           RtcClient.stopAudioCapture(),
@@ -297,7 +296,6 @@ export const useLeave = () => {
         dispatch(clearHistoryMsg());
         dispatch(clearCurrentMsg());
         dispatch(localLeaveRoom());
-        dispatch(updateAIGCState({ isAIGCEnable: false }));
       }
     },
     [dispatch]

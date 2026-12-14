@@ -12,6 +12,8 @@ export interface RequestResponse {
     Service: string;
     Region: string;
     RequestId: string;
+    TaskId: string;
+    ArkSessionId: string;
     Error: {
       Code: string;
       Message: string;

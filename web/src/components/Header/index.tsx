@@ -68,7 +68,7 @@ function Header(props: HeaderProps) {
         )}
         <img src={Logo} alt="Logo" />
         <Divider type="vertical" />
-        <span className={styles['header-logo-text']}>实时对话式 AI 体验馆</span>
+        <span className={styles['header-logo-text']}>AI音视频互动体验馆</span>
         <NetworkIndicator />
       </div>
       {children}

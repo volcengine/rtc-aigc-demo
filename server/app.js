@@ -13,6 +13,7 @@ const { Signer } = require("@volcengine/openapi");
 const fetch = require("node-fetch");
 const dotenv = require("dotenv");
 const { wrapper, assert, readFiles } = require("./util");
+const { taskSettings, bindSession, listOutputs } = require("./managedAgent");
 const TokenManager = require("./token");
 const Privileges = require("./token").privileges;
 
@@ -139,7 +140,9 @@ function createRuntimeScenes(sceneDefinitions, config) {
         source: sceneSource(sceneId, definition.fileHash, imports),
         replyModel: replyModel(voiceChat.Config.LLMConfig),
         botName: voiceChat.AgentConfig.UserId,
+        tasks: taskSettings(voiceChat.Config, voiceChat.AgentConfig.WelcomeMessage),
         isInterruptMode: voiceChat.Config.InterruptMode === 0,
+        isAvatarScene: Boolean(voiceChat.Config.AvatarConfig?.Enabled),
         isVision: Boolean(voiceChat.Config.LLMConfig?.VisionConfig?.Enable),
         isScreenMode:
           voiceChat.Config.LLMConfig?.VisionConfig?.SnapshotConfig
@@ -193,11 +196,18 @@ function expandEnvReferences(value, env) {
   return env[match[1]];
 }
 
-function buildStartRequest(runtimeScene, config) {
-  const voiceChat = expandEnvReferences(
-    deepClone(runtimeScene.voiceChat),
-    config.env
-  );
+function buildStartRequest(runtimeScene, config, tasks) {
+  const source = deepClone(runtimeScene.voiceChat);
+  if (!runtimeScene.scene.tasks || tasks?.enabled === false) {
+    delete source.Config.ManagedAgentConfig;
+  } else if (!/^\$\{[A-Z_][A-Z0-9_]*\}$/.test(source.Config.ManagedAgentConfig.ProviderParams?.ApiKey)) {
+    throw new Error("方舟 ApiKey 需要使用服务端环境变量引用");
+  }
+  const voiceChat = expandEnvReferences(source, config.env);
+  if (runtimeScene.scene.tasks && typeof tasks?.welcome === "string" &&
+      tasks.welcome !== runtimeScene.scene.tasks.welcome) {
+    voiceChat.AgentConfig.WelcomeMessage = tasks.welcome.trim();
+  }
   return {
     ...voiceChat,
     AppId: config.appId,
@@ -254,12 +264,17 @@ function runCliAgent(config, action, body, spawnImpl = spawn) {
   return new Promise((resolve, reject) => {
     const child = spawnImpl(
       config.cliPath,
-      ["agent", cliAction, "--runtime-request-stdin"],
+      ["agent", cliAction, "--runtime-request-stdin", "--format", "json"],
       {
         cwd: config.projectDir,
-        stdio: ["pipe", "ignore", "ignore"],
+        stdio: ["pipe", "pipe", "ignore"],
       }
     );
+    let output = "";
+    child.stdout.setEncoding("utf8");
+    child.stdout.on("data", (chunk) => {
+      if (output.length < 65536) output += chunk.slice(0, 65536 - output.length);
+    });
     const timeout = setTimeout(() => child.kill("SIGKILL"), 30000);
     child.once("error", () => {
       clearTimeout(timeout);
@@ -267,17 +282,26 @@ function runCliAgent(config, action, body, spawnImpl = spawn) {
     });
     child.once("close", (code) => {
       clearTimeout(timeout);
-      if (code === 0) {
-        resolve({
-          ResponseMetadata: {
-            Action: action,
-            RequestId: `vertc-cli-${uuid.v4()}`,
-          },
-          Result: "ok",
-        });
-      } else {
-        reject(new Error(`vertc agent ${cliAction} 执行失败`));
+      let envelope;
+      try {
+        envelope = JSON.parse(output);
+      } catch {
+        reject(new Error(`vertc agent ${cliAction} 未返回有效结果`));
+        return;
       }
+      const identifier = (value) =>
+        typeof value === "string" && /^[A-Za-z0-9_.:-]{1,128}$/.test(value) ? value : undefined;
+      const error = envelope?.error;
+      const requestId = identifier(envelope?.data?.request_id ?? error?.details?.request_id);
+      const metadata = { Action: action, RequestId: requestId };
+      if (code === 0 && envelope?.ok === true) {
+        resolve({ ResponseMetadata: metadata, Result: "ok" });
+        return;
+      }
+      const reason = identifier(error?.details?.api_code) || identifier(error?.code) || "CLIError";
+      const trace = requestId ? ` (RequestId=${requestId})` : "";
+      metadata.Error = { Code: reason, Message: `${action} 执行失败 ${reason}${trace}` };
+      resolve({ ResponseMetadata: metadata });
     });
     child.stdin.on("error", () => undefined);
     child.stdin.end(JSON.stringify(body));
@@ -326,13 +350,14 @@ function createApp(options = {}) {
   };
 
   const releaseSessionCall = (session, runtimeScene) => {
+    runtimeScene.binding = undefined;
     runtimeScene.status = "idle";
     if (session.activeSceneId === runtimeScene.scene.id) {
       session.activeSceneId = undefined;
     }
   };
 
-  const startSessionScene = async (session, runtimeScene) => {
+  const startSessionScene = async (session, runtimeScene, tasks) => {
     assert(
       !session.activeSceneId || session.activeSceneId === runtimeScene.scene.id,
       "同一 session 只允许一个 scene 进行通话"
@@ -342,7 +367,7 @@ function createApp(options = {}) {
     }
     if (runtimeScene.status === "stopping") {
       await runtimeScene.pending;
-      return startSessionScene(session, runtimeScene);
+      return startSessionScene(session, runtimeScene, tasks);
     }
     if (runtimeScene.status === "active") {
       return localSuccess(START_ACTION);
@@ -350,10 +375,11 @@ function createApp(options = {}) {
 
     session.activeSceneId = runtimeScene.scene.id;
     runtimeScene.status = "starting";
-    runtimeScene.pending = invokeVoiceChat(
-      START_ACTION,
-      buildStartRequest(runtimeScene, config)
-    );
+    runtimeScene.pending = (async () => {
+      const body = buildStartRequest(runtimeScene, config, tasks);
+      runtimeScene.binding = await bindSession(body.Config, tasks, options.ark, runtimeScene.scene.tasks);
+      return invokeVoiceChat(START_ACTION, body);
+    })();
     try {
       const response = await runtimeScene.pending;
       if (responseSucceeded(response)) {
@@ -418,6 +444,25 @@ function createApp(options = {}) {
       return;
     }
 
+    const origin = ctx.get("Origin");
+    const taskAccess = !origin || /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(origin);
+
+    await wrapper({
+      ctx,
+      apiName: "taskFiles",
+      logic: async () => {
+        const { SessionID, SceneID } = ctx.request.body || {};
+        assert(taskAccess, "请从本机页面访问任务文件");
+        ctx.set("Cache-Control", "no-store");
+        const scene = sessions.get(SessionID)?.scenes[SceneID];
+        assert(scene?.status === "active" && scene.binding, "当前通话未绑定任务");
+        const binding = scene.binding;
+        const files = await listOutputs(binding, options.ark);
+        assert(scene.status === "active" && scene.binding === binding, "通话已结束");
+        return files;
+      },
+    });
+
     await wrapper({
       ctx,
       apiName: "proxy",
@@ -436,9 +481,21 @@ function createApp(options = {}) {
         const runtimeScene = session.scenes[SceneID];
         assert(runtimeScene, `${SceneID} 不存在`);
 
-        return Action === START_ACTION
-          ? startSessionScene(session, runtimeScene)
-          : stopSessionScene(session, runtimeScene);
+        if (Action === START_ACTION && runtimeScene.scene.tasks && ctx.request.body.tasks?.enabled !== false) {
+          assert(taskAccess, "请从本机页面启动任务");
+        }
+        if (Action === STOP_ACTION) return stopSessionScene(session, runtimeScene);
+        const response = await startSessionScene(session, runtimeScene, ctx.request.body.tasks);
+        if (!taskAccess || !runtimeScene.binding || !responseSucceeded(response)) return response;
+        ctx.set("Cache-Control", "no-store");
+        return {
+          ...response,
+          ResponseMetadata: {
+            ...response.ResponseMetadata,
+            TaskId: runtimeScene.taskId,
+            ArkSessionId: runtimeScene.binding.id,
+          },
+        };
       },
     });
 
@@ -447,10 +504,9 @@ function createApp(options = {}) {
       apiName: "getScenes",
       logic: () => {
         const session = createSession();
-        const scenes = Object.values(session.scenes).map(({ scene, rtc }) => ({
-          scene,
-          rtc,
-        }));
+        const scenes = Object.values(session.scenes)
+          .filter(({ scene }) => taskAccess || !scene.tasks)
+          .map(({ scene, rtc }) => ({ scene, rtc }));
         const selected = path.basename(config.env?.AGENT_CONFIG_PATH || "", ".json");
         const index = scenes.findIndex(({ scene }) => scene.id === selected);
         if (index > 0) {

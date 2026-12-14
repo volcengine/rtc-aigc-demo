@@ -19,7 +19,7 @@ import ScreenOnSVG from '@/assets/img/ScreenOn.svg';
 import ScreenOffSVG from '@/assets/img/ScreenOff.svg';
 
 function ToolBar(props: React.HTMLAttributes<HTMLDivElement>) {
-  const { className, ...rest } = props;
+  const { className, children, ...rest } = props;
   const [open, setOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const leavingRef = useRef(false);
@@ -51,14 +51,7 @@ function ToolBar(props: React.HTMLAttributes<HTMLDivElement>) {
         className={style.btn}
         alt="mic"
       />
-      {!isVision ? null : isScreenMode && !isMobile() ? (
-        <img
-          src={isScreenPublished ? 'new-screen-off.svg' : 'new-screen-on.svg'}
-          onClick={() => switchScreenCapture()}
-          className={style.btn}
-          alt="screenShare"
-        />
-      ) : (
+      {isVision && (!isScreenMode || isMobile()) && (
         <img
           src={isVideoPublished ? CameraOpenSVG : CameraCloseSVG}
           onClick={() => switchCamera(true)}
@@ -69,11 +62,12 @@ function ToolBar(props: React.HTMLAttributes<HTMLDivElement>) {
       {isScreenMode && (
         <img
           src={isScreenPublished ? ScreenOnSVG : ScreenOffSVG}
-          onClick={() => switchScreenCapture(true)}
+          onClick={() => switchScreenCapture()}
           className={style.btn}
           alt="screenShare"
         />
       )}
+      {children}
       <div
         className={`${style.leaveButton} ${leaving ? style.loading : ''}`}
         onClick={leaving ? undefined : handleLeave}

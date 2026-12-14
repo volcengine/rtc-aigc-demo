@@ -14,11 +14,15 @@ import style from './index.module.less';
 function Antechamber() {
   const dispatch = useDispatch();
   const [joining, dispatchJoin] = useJoin();
-  const { isScreenMode } = useScene();
+  const { isScreenMode, isAvatarScene, tasks } = useScene();
 
   const handleJoinRoom = () => {
-    dispatch(updateFullScreen({ isFullScreen: !isMobile() && !isScreenMode })); // 初始化
-    dispatch(updateShowSubtitle({ isShowSubtitle: true }));
+    dispatch(
+      updateFullScreen({
+        isFullScreen: !tasks?.enabled && !isMobile() && !isScreenMode && !isAvatarScene,
+      })
+    ); // 初始化
+    dispatch(updateShowSubtitle({ isShowSubtitle: !isAvatarScene }));
 
     if (!joining) {
       dispatchJoin();

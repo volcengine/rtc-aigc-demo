@@ -1,0 +1,465 @@
+.button {
+  position: relative;
+  width: 100%;
+  height: 36px;
+  text-align: center;
+  border-radius: 6px;
+  font-size: 12px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  background: linear-gradient(90deg, #e0f2ff 0%, #f4ebff 100%) padding-box,
+    linear-gradient(90deg, #a0d8ff 0%, #d8c8ff 100%) border-box;
+
+  .button-text {
+    background: linear-gradient(95.87deg, #1664ff 0%, #8040ff 97.7%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    font-weight: 500;
+    line-height: 20px;
+    text-align: center;
+  }
+}
+
+.button:hover {
+  background: linear-gradient(
+    77.86deg,
+    rgba(200, 220, 255, 0.7) -3.23%,
+    rgba(190, 210, 255, 0.7) 51.11%,
+    rgba(230, 210, 255, 0.7) 98.65%
+  );
+}
+.container {
+  box-sizing: border-box;
+  padding: 16px 8px;
+  background: linear-gradient(0deg, #f0f2ff 0%, #e0e4ff 100%);
+
+  :global {
+    .arco-drawer-scroll {
+      .arco-drawer-content {
+        overflow-x: hidden;
+        overflow-y: auto;
+
+        scrollbar-width: thin;
+        scrollbar-color: rgba(0, 0, 0, 0) rgba(0, 0, 0, 0);
+      }
+
+      ::-webkit-scrollbar {
+        width: 0px;
+        height: 0px;
+      }
+
+      ::-webkit-scrollbar-thumb {
+        background: rgba(0, 0, 0, 0);
+        border-radius: 0px;
+      }
+
+      ::-webkit-scrollbar-track {
+        background: rgba(0, 0, 0, 0);
+        border-radius: 0px;
+      }
+    }
+  }
+
+  .title {
+    font-size: 20px;
+    font-weight: 500;
+    line-height: 28px;
+
+    .special-text {
+      background: linear-gradient(90deg, #004fff 38.86%, #9865ff 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+  }
+
+  .sub-title {
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 20px;
+    color: var(--text-color-text-3, rgba(115, 122, 135, 1));
+    margin-top: 6px;
+  }
+  .configuration {
+    position: relative;
+    height: max-content;
+    width: 100%;
+    background: white;
+    box-sizing: border-box;
+    padding: 32px 24px;
+    margin-top: 24px;
+    margin-bottom: 12px;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 30px;
+  }
+  .scenes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 32px;
+  }
+}
+.footer {
+  width: calc(100% - 12px);
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-end;
+  align-items: center;
+  padding-bottom: 16px;
+  gap: 12px;
+
+  .suffix {
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 20px;
+    margin-right: 12px;
+    color: var(--text-color-text-3, rgba(115, 122, 135, 1));
+  }
+
+  .cancel {
+    width: 88px;
+    height: 32px;
+    border-radius: 6px;
+    border: 1px solid var(--line-color-border-3, rgba(221, 226, 233, 1));
+    background-color: white !important;
+  }
+
+  .confirm {
+    width: 88px;
+    height: 32px;
+    border-radius: 6px;
+    background: linear-gradient(95.87deg, #1664ff 0%, #8040ff 97.7%);
+    color: white !important;
+  }
+
+  .confirm:hover {
+    opacity: 0.8;
+  }
+
+  .confirm:active {
+    opacity: 1;
+  }
+}
+
+.textInfo {
+  color: #737a87;
+  font-size: 12px;
+  opacity: 0.6;
+  text-align: center;
+}
+.card {
+  width: 100%;
+  box-sizing: border-box;
+  height: max-content;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  min-height: 104px;
+  padding: 20px 16px;
+  border-radius: 8px;
+  border: 1px solid rgba(229, 238, 255, 1);
+  backdrop-filter: blur(28px);
+  position: relative;
+  background: #f7f8fc;
+
+  .caption {
+    position: absolute;
+    font-size: 12px;
+    left: 15px;
+    top: 0px;
+    transform: translateY(-50%);
+
+    z-index: 1;
+    color: var(--text-color-text-3, rgba(115, 122, 135, 1));
+    width: max-content;
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    line-height: 14px;
+
+    &::before {
+      content: attr(data-text);
+      position: absolute;
+      color: white;
+      font-size: 12px;
+      -webkit-text-stroke: 3px white;
+      z-index: -1;
+    }
+  }
+
+  div {
+    width: 100%;
+  }
+
+  &:has(input:hover),
+  &:has(textarea:hover) {
+    border-color: transparent;
+    background: linear-gradient(#f7f8fc, #f7f8fc) padding-box,
+      linear-gradient(77.86deg, #3b91ff -3.23%, #0d5eff 51.11%, #c069ff 98.65%) border-box;
+
+    .caption {
+      color: #4990ff;
+    }
+  }
+}
+.root {
+  width: 100%;
+  margin-top: 16px;
+  padding-top: 16px;
+  box-sizing: border-box;
+  text-align: left;
+  border-top: 1px solid transparent;
+}
+
+.sectionHeader {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.sectionTitleWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sectionTitle {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.sectionHint {
+  font-size: 11px;
+  opacity: 0.6;
+}
+
+.enableRow {
+  display: flex;
+  flex-shrink: 0;
+  gap: 8px;
+  align-items: center;
+}
+
+.enableLabel {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.presetRow {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.presetCard {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 10px 12px;
+  text-align: left;
+  cursor: pointer;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 10px;
+}
+
+.presetDisabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.presetBadge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 16px;
+  vertical-align: middle;
+  border-radius: 8px;
+}
+
+.presetName {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.presetDesc {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 11px;
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.customForm {
+  margin-top: 12px;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.textFields {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.label {
+  font-size: 11px;
+  opacity: 0.7;
+}
+
+.field input,
+.field textarea {
+  width: 100%;
+  padding: 0 10px;
+  font-size: 12px;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  outline: none;
+}
+
+.field input:disabled,
+.field textarea:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.field input {
+  height: 32px;
+}
+
+.field textarea {
+  min-height: 56px;
+  padding: 8px 10px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.fieldHint {
+  font-size: 11px;
+  line-height: 1.4;
+  color: #f53f3f;
+}
+.legacy {
+  border-top-color: #e5e6eb;
+
+  .sectionTitle {
+    color: #1d2129;
+  }
+
+  .sectionHint,
+  .enableLabel,
+  .label,
+  .presetDesc {
+    color: #86909c;
+  }
+
+  .presetCard {
+    background: #fff;
+    border-color: #e5e6eb;
+  }
+
+  .presetSelected {
+    background: rgba(22, 93, 255, 0.06);
+    border-color: #165dff;
+  }
+
+  .presetName {
+    color: #1d2129;
+  }
+
+  .presetBadge {
+    color: #86909c;
+    background: #f2f3f5;
+  }
+
+  .field input,
+  .field textarea {
+    color: #1d2129;
+    background: #fff;
+    border-color: #e5e6eb;
+
+    &::placeholder {
+      color: #b8bec9;
+    }
+
+    &:focus {
+      border-color: #165dff;
+    }
+  }
+}
+@media (max-width: 768px) {
+  .presetRow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .fields {
+    grid-template-columns: 1fr;
+  }
+}
+
+.card textarea {
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: 500;
+  background: transparent !important;
+  border: none !important;
+  padding: 0;
+  resize: none;
+  color: #0c0d0e;
+}
+.container .scenes > div {
+  margin-bottom: 0;
+}
+@media (max-width: 768px) {
+  .container {
+    padding: 0;
+  }
+  .container .configuration {
+    padding: 24px 12px;
+  }
+  .suffix {
+    display: none;
+  }
+  .button {
+    width: auto;
+    max-width: 180px;
+  }
+  .sectionHeader {
+    align-items: flex-start;
+  }
+}
+
+.container .configuration {
+  position: relative;
+}
+.button.button {
+  border-radius: 6px;
+  height: 36px;
+}
+.container .footer .confirm,
+.container .footer .cancel {
+  border-radius: 6px;
+}

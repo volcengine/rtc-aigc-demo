@@ -77,8 +77,15 @@ export const resultHandler = (res: RequestResponse) => {
   const { Result, ResponseMetadata } = res || {};
   // Record request id for debug.
   if (ResponseMetadata.Action === 'StartVoiceChat') {
-    const requestId = ResponseMetadata.RequestId;
-    requestId && sessionStorage.setItem('RequestID', requestId);
+    const ids = {
+      RequestID: ResponseMetadata.RequestId,
+      TaskID: ResponseMetadata.TaskId,
+      ArkSessionID: ResponseMetadata.ArkSessionId,
+    };
+    Object.entries(ids).forEach(([key, value]) => {
+      if (value) sessionStorage.setItem(key, value);
+      else sessionStorage.removeItem(key);
+    });
   }
   if (ResponseMetadata.Error) {
     Message.error(

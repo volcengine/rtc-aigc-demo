@@ -5,9 +5,9 @@
 
 .wrapper {
   position: relative;
-  width: max-content;
-  height: 50px;
-  border-radius: 100px;
+  width: 89px;
+  height: 110px;
+  border-radius: 16px;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -15,27 +15,34 @@
   color: #737a87;
   font-size: 14px;
   line-height: 22px;
-  border: 1px solid#DDE2E9;
+  border: 1px solid #dde2e9;
   margin-bottom: 16px;
+  overflow: hidden;
 
   .content {
     width: 100%;
     height: 100%;
-    padding: 12px;
+    box-sizing: border-box;
+    padding: 14px 6px;
     display: flex;
     justify-content: center;
     align-items: center;
+    flex-direction: column;
     z-index: 1;
     gap: 4px;
 
     .icon {
       border-radius: 50%;
-      width: 26px;
-      height: 26px;
+      width: 48px;
+      height: 48px;
     }
 
     .checked-text {
-      width: max-content;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: #737a87;
       font-size: 13px;
       line-height: 22px;
     }
@@ -62,6 +69,11 @@
       line-height: 22px;
     }
   }
+
+  .tag {
+    background: rgba(134, 123, 227, 1);
+    color: white;
+  }
 }
 
 .active:hover {
@@ -71,14 +83,13 @@
 .tag {
   position: absolute;
   top: 0;
-  right: 0;
+  left: 0;
   z-index: 3;
   font-size: 10px;
   font-weight: 500;
   line-height: 18px;
-  transform: translate(20%, -50%);
-  background: rgba(134, 123, 227, 1);
+  background: rgba(232, 229, 255, 1);
+  color: rgba(106, 92, 229, 1);
   padding: 0px 6px 0px 6px;
-  border-radius: 20px 20px 20px 0px;
-  color: white;
+  border-radius: 0px 20px 20px 0px;
 }

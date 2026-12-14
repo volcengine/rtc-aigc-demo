@@ -20,7 +20,7 @@ import { useScene } from '@/lib/useCommon';
 function Room() {
   const room = useSelector((state: RootState) => state.room);
   const { isShowSubtitle, isFullScreen } = room;
-  const { name } = useScene();
+  const { name, isAvatarScene } = useScene();
   return (
     <div className={`${style.wrapper} ${isMobile() ? style.mobile : ''}`}>
       {isMobile() ? <div className={style.mobilePlayer} id="mobile-local-player" /> : null}
@@ -28,7 +28,7 @@ function Room() {
       {isShowSubtitle && !isMobile() ? (
         <UserTag name={name || ''} className={style.subTitleUserTag} />
       ) : null}
-      {isFullScreen && !isMobile() ? (
+      {isAvatarScene || (isFullScreen && !isMobile()) ? (
         <FullScreenCard />
       ) : isMobile() && isShowSubtitle ? null : (
         <AiAvatarCard showUserTag={!isShowSubtitle} showStatus={!isShowSubtitle} />

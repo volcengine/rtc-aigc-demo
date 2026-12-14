@@ -26,6 +26,7 @@ import VERTC, {
 } from '@volcengine/rtc';
 import RTCAIAnsExtension from '@volcengine/rtc/extension-ainr';
 import { Message } from '@arco-design/web-react';
+import type { TaskSettings } from '@/components/AgentTasks/events';
 import Apis from '@/app/index';
 import { AIGC_PROXY_HOST } from '@/config';
 import { string2tlv } from '@/utils/utils';
@@ -387,7 +388,7 @@ export class RTCClient {
   /**
    * @brief 启用 AIGC
    */
-  startAgent = async (scene: string) => {
+  startAgent = async (scene: string, tasks?: TaskSettings) => {
     if (!this.sessionId) {
       throw new Error('SessionID is not initialized');
     }
@@ -397,6 +398,7 @@ export class RTCClient {
     await Apis.VoiceChat.StartVoiceChat({
       SessionID: this.sessionId,
       SceneID: scene,
+      tasks,
     });
     this.audioBotEnabled = true;
     this.activeSceneId = scene;
@@ -455,25 +457,27 @@ export class RTCClient {
     agentName,
     interruptMode = INTERRUPT_PRIORITY.NONE,
     message = '',
+    image,
   }: {
     command: COMMAND;
     agentName: string;
     interruptMode?: INTERRUPT_PRIORITY;
     message?: string;
+    image?: Record<string, unknown>;
   }) => {
     if (this.audioBotEnabled) {
-      this.engine.sendUserBinaryMessage(
+      return this.engine.sendUserBinaryMessage(
         agentName,
         string2tlv(
           JSON.stringify({
             Command: command,
             InterruptMode: interruptMode,
-            Message: message,
+            Message: image && !message ? undefined : message,
+            ImageConfig: image,
           }),
           'ctrl'
         )
       );
-      return;
     }
     console.warn('Interrupt failed, bot not enabled.');
   };

@@ -5,12 +5,17 @@
 
 import { useSelector } from 'react-redux';
 import Antechamber from './Antechamber';
+import AgentTasks from '@/components/AgentTasks';
 import Room from './Room';
 
 function MainArea() {
   const room = useSelector((state: any) => state.room);
   const isJoined = room.isJoined;
-  return isJoined ? <Room /> : <Antechamber />;
+  if (!isJoined) return <Antechamber />;
+  if (room.sceneConfigMap[room.scene]?.tasks?.enabled) {
+    return <AgentTasks />;
+  }
+  return <Room />;
 }
 
 export default MainArea;

@@ -4,8 +4,10 @@
  */
 
 import { useDispatch } from 'react-redux';
+import { taskEvents } from '@/components/AgentTasks/events';
 import logger from './logger';
 import {
+  appendTasks,
   setHistoryMsg,
   setInterruptMsg,
   updateAIReadyState,
@@ -21,6 +23,7 @@ export enum MESSAGE_TYPE {
   BRIEF = 'conv',
   SUBTITLE = 'subv',
   FUNCTION_CALL = 'tool',
+  TASK = 'maev',
 }
 
 export enum AGENT_BRIEF {
@@ -125,6 +128,7 @@ export const useMessageHandler = () => {
           break;
       }
     },
+    [MESSAGE_TYPE.TASK]: (parsed: AnyRecord) => dispatch(appendTasks(taskEvents(parsed))),
     /**
      * @brief 字幕
      * @note https://www.volcengine.com/docs/6348/1337284?s=g
