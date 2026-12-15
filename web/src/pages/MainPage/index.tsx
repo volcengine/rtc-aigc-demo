@@ -59,7 +59,10 @@ export default function () {
 
   useEffect(() => {
     getScenes();
-    const isOriginalDemo = window.location.host.startsWith('localhost');
+    if (['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname)) {
+      return;
+    }
+
     const handler = () => {
       if (
         document.visibilityState === 'hidden' &&
@@ -68,10 +71,8 @@ export default function () {
         leaveRoom();
       }
     };
-    !isOriginalDemo && document.addEventListener('visibilitychange', handler);
-    return () => {
-      !isOriginalDemo && document.removeEventListener('visibilitychange', handler);
-    };
+    document.addEventListener('visibilitychange', handler);
+    return () => document.removeEventListener('visibilitychange', handler);
   }, [getScenes, leaveRoom]);
 
   useEffect(() => {
